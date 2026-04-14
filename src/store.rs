@@ -5,9 +5,15 @@ pub enum Operation {
 }
 
 #[derive(Debug, Clone)]
-pub struct Term {
+pub struct WordOp {
     pub word: String,
     pub op: Operation,
+}
+
+#[derive(Debug, Clone)]
+pub enum QueryPart {
+    WordOpQuery(WordOp),
+    // TextQuery(String),
 }
 
 #[derive(Debug, Clone)]
@@ -16,14 +22,12 @@ pub struct Match {
     pub similarity: f64,
 }
 
-pub trait TermSource {
-    fn next(&mut self) -> Option<Term>;
+pub trait QueryParser {
+    fn next(&mut self) -> Option<QueryPart>;
 }
 
 pub trait Store {
     fn add(&mut self, word: String, vector: Vec<f64>);
-
-    fn evaluate(&self, source: &mut dyn TermSource) -> anyhow::Result<Vec<f64>>;
-
+    fn evaluate(&self, parser: &mut dyn QueryParser) -> anyhow::Result<Vec<f64>>;
     fn find_closest(&self, target: &[f64], exclude: &[String], limit: usize) -> Vec<Match>;
 }

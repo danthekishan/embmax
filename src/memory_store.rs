@@ -1,9 +1,10 @@
+use crate::store::QueryPart;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::anyhow;
 
 use crate::{
-    store::{Match, Operation, Store, TermSource},
+    store::{Match, Operation, QueryParser, Store},
     vector,
 };
 
@@ -27,22 +28,33 @@ impl Store for MemoryStore {
         self.list.push((word, vector))
     }
 
-    fn evaluate(&self, source: &mut dyn TermSource) -> anyhow::Result<Vec<f64>> {
+    fn evaluate(&self, parser: &mut dyn QueryParser) -> anyhow::Result<Vec<f64>> {
         let mut result: Option<Vec<f64>> = None;
 
-        while let Some(term) = source.next() {
-            let vec = self
-                .words
-                .get(&term.word)
-                .ok_or_else(|| anyhow!("unknown word: {}", term.word))?;
+        while let Some(part) = parser.next() {
+            match part {
+                QueryPart::WordOpQuery(word_op) => {
+                    let vec = self
+                        .words
+                        .get(&word_op.word)
+                        .ok_or_else(|| anyhow!("unknown word: {}", word_op.word))?;
 
-            result = Some(match result {
-                None => vec.clone(),
-                Some(current) => match term.op {
-                    Operation::Add => vector::add(&current, vec),
-                    Operation::Subtract => vector::subtract(&current, vec),
-                },
-            });
+                    result = Some(match result {
+                        None => vec.clone(),
+                        Some(current) => match word_op.op {
+                            Operation::Add => vector::add(&current, vec),
+                            Operation::Subtract => vector::subtract(&current, vec),
+                        },
+                    });
+                }
+
+                // QueryPart::TextQuery(text) => {
+                //     return Err(anyhow!(
+                //         "Text queries are not supported by MemoryStore:evaluate yet: {}",
+                //         text
+                //     ));
+                // }
+            }
         }
 
         result.ok_or_else(|| anyhow!("empty expression"))

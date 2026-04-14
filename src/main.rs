@@ -1,7 +1,3 @@
-use self::memory_store::MemoryStore;
-use self::store::Store;
-use parser::TermGen;
-
 mod extra {
     pub mod glove;
 }
@@ -9,6 +5,10 @@ mod memory_store;
 mod parser;
 mod store;
 mod vector;
+
+use memory_store::MemoryStore;
+use parser::WordOpGen;
+use store::Store;
 
 fn main() -> anyhow::Result<()> {
     let input = std::env::args().skip(1).collect::<Vec<_>>().join(" ");
@@ -23,7 +23,7 @@ fn main() -> anyhow::Result<()> {
     println!("loading embeddings...");
     extra::glove::load_glove("data/glove.6B.50d.txt", &mut store)?;
 
-    let mut parser = TermGen::new(&input);
+    let mut parser = WordOpGen::new(&input);
     let result = store.evaluate(&mut parser)?;
 
     let exclude = input
